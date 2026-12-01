@@ -1,0 +1,6 @@
+{
+  "name": "Timsah Ruleti",
+  "description": "3D Noel temalı Timsah Ruleti masa oyunu, yapay zekâ rakipler ve enstrümantal Jingle Bells eşliğinde.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
