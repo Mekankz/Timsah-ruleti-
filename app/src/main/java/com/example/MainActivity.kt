@@ -10,6 +10,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -24,6 +25,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -99,7 +101,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -167,6 +171,10 @@ private class AndroidGameBridge(
 fun TimsahRuletiApp(viewModel: GameViewModel) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   var webViewRef by remember { mutableStateOf<WebView?>(null) }
+
+  BackHandler(enabled = !state.showCoverScreen && !state.showSettingsSheet && !state.showHelpDialog) {
+    viewModel.setCoverVisible(true)
+  }
 
   LaunchedEffect(webViewRef) {
     val wv = webViewRef ?: return@LaunchedEffect
@@ -394,6 +402,22 @@ fun TimsahRuletiApp(viewModel: GameViewModel) {
       }
     }
 
+    // App Cover / Splash Screen
+    AnimatedVisibility(
+      visible = state.showCoverScreen,
+      enter = fadeIn(tween(300)),
+      exit = fadeOut(tween(400))
+    ) {
+      AppCoverScreen(
+        aiConfigured = state.aiConfig.isComplete,
+        musicEnabled = state.musicEnabled,
+        onPlayClick = { viewModel.setCoverVisible(false) },
+        onOpenAiSheet = { viewModel.setSettingsVisible(true) },
+        onOpenHelp = { viewModel.setHelpVisible(true) },
+        onToggleMusic = { viewModel.toggleMusic() }
+      )
+    }
+
     // AI API & Seat Settings Bottom Sheet
     if (state.showSettingsSheet) {
       AiAndSeatsBottomSheet(
@@ -407,6 +431,7 @@ fun TimsahRuletiApp(viewModel: GameViewModel) {
         onTestAiConfig = { viewModel.testAiConfig(it) },
         onRestartGame = {
           viewModel.setSettingsVisible(false)
+          viewModel.setCoverVisible(false)
           viewModel.restartGame()
         }
       )
@@ -415,6 +440,197 @@ fun TimsahRuletiApp(viewModel: GameViewModel) {
     // How to Play Dialog
     if (state.showHelpDialog) {
       HelpDialog(onDismiss = { viewModel.setHelpVisible(false) })
+    }
+  }
+}
+
+@Composable
+private fun AppCoverScreen(
+  aiConfigured: Boolean,
+  musicEnabled: Boolean,
+  onPlayClick: () -> Unit,
+  onOpenAiSheet: () -> Unit,
+  onOpenHelp: () -> Unit,
+  onToggleMusic: () -> Unit
+) {
+  Box(
+    modifier = Modifier
+      .fillMaxSize()
+      .background(MidnightBg)
+  ) {
+    Image(
+      painter = painterResource(id = R.drawable.img_app_cover_1796096206376),
+      contentDescription = "Timsah Ruleti Noel Gecesi Kapak Görseli",
+      contentScale = ContentScale.Crop,
+      modifier = Modifier.fillMaxSize()
+    )
+
+    // Atmospheric top & bottom scrims preserving center illustration
+    Box(
+      modifier = Modifier
+        .fillMaxSize()
+        .background(
+          Brush.verticalGradient(
+            0.0f to MidnightBg.copy(alpha = 0.88f),
+            0.24f to MidnightBg.copy(alpha = 0.25f),
+            0.62f to Color.Transparent,
+            0.84f to MidnightBg.copy(alpha = 0.82f),
+            1.0f to MidnightBg.copy(alpha = 0.96f)
+          )
+        )
+    )
+
+    // Twinkling Garland + Music toggle at top
+    Column(
+      modifier = Modifier
+        .fillMaxWidth()
+        .statusBarsPadding()
+        .padding(horizontal = 16.dp, vertical = 6.dp),
+      horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+      ChristmasGarlandStrip(modifier = Modifier.fillMaxWidth())
+
+      Spacer(modifier = Modifier.height(6.dp))
+
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.End
+      ) {
+        HudIconButton(
+          onClick = onToggleMusic,
+          active = musicEnabled,
+          tag = "cover_music_button",
+          contentDescription = "Jingle Bells Müziği Aç/Kapat"
+        ) {
+          Icon(
+            imageVector = if (musicEnabled) Icons.Default.MusicNote else Icons.Default.MusicOff,
+            contentDescription = null,
+            tint = if (musicEnabled) WarmGold else MutedSand,
+            modifier = Modifier.size(20.dp)
+          )
+        }
+      }
+
+      Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = CranberryRed.copy(alpha = 0.88f),
+        border = BorderStroke(1.dp, WarmGold.copy(alpha = 0.75f))
+      ) {
+        Text(
+          text = "🎄 NOEL GECESİ ÖZEL",
+          style = MaterialTheme.typography.labelSmall,
+          fontWeight = FontWeight.Bold,
+          color = SoftCream,
+          letterSpacing = 1.6.sp,
+          modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
+        )
+      }
+
+      Spacer(modifier = Modifier.height(10.dp))
+
+      Text(
+        text = "TİMSAH RULETİ",
+        style = MaterialTheme.typography.displaySmall,
+        fontSize = 32.sp,
+        color = WarmGold,
+        textAlign = TextAlign.Center
+      )
+
+      Spacer(modifier = Modifier.height(4.dp))
+
+      Text(
+        text = "12 Diş • Gerçek Zamanlı Yapay Zekâ • 3B Masa",
+        style = MaterialTheme.typography.bodyMedium,
+        color = SoftCream.copy(alpha = 0.9f),
+        textAlign = TextAlign.Center
+      )
+    }
+
+    // Bottom CTA Dock
+    Column(
+      modifier = Modifier
+        .align(Alignment.BottomCenter)
+        .fillMaxWidth()
+        .widthIn(max = 460.dp)
+        .navigationBarsPadding()
+        .padding(horizontal = 20.dp, vertical = 20.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
+      horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+      Button(
+        onClick = onPlayClick,
+        colors = ButtonDefaults.buttonColors(containerColor = CranberryRed),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.5.dp, WarmGold),
+        modifier = Modifier
+          .fillMaxWidth()
+          .height(56.dp)
+          .testTag("cover_play_button")
+      ) {
+        Text(
+          text = "MASAYA OTUR & OYNA",
+          style = MaterialTheme.typography.titleMedium,
+          color = SoftCream,
+          letterSpacing = 1.2.sp
+        )
+      }
+
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+      ) {
+        OutlinedButton(
+          onClick = onOpenAiSheet,
+          shape = RoundedCornerShape(14.dp),
+          border = BorderStroke(1.2.dp, if (aiConfigured) PineGreen else BorderGold),
+          colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = GlassSurface.copy(alpha = 0.85f)
+          ),
+          modifier = Modifier
+            .weight(1f)
+            .height(48.dp)
+            .testTag("cover_ai_button")
+        ) {
+          Icon(
+            imageVector = Icons.Default.SmartToy,
+            contentDescription = null,
+            tint = if (aiConfigured) PineGreen else WarmGold,
+            modifier = Modifier.size(18.dp)
+          )
+          Spacer(modifier = Modifier.width(6.dp))
+          Text(
+            text = if (aiConfigured) "YZ API Hazır" else "YZ API Ekle",
+            color = SoftCream,
+            style = MaterialTheme.typography.labelLarge
+          )
+        }
+
+        OutlinedButton(
+          onClick = onOpenHelp,
+          shape = RoundedCornerShape(14.dp),
+          border = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f)),
+          colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = GlassSurface.copy(alpha = 0.85f)
+          ),
+          modifier = Modifier
+            .weight(1f)
+            .height(48.dp)
+            .testTag("cover_help_button")
+        ) {
+          Icon(
+            imageVector = Icons.AutoMirrored.Filled.HelpOutline,
+            contentDescription = null,
+            tint = SoftCream,
+            modifier = Modifier.size(18.dp)
+          )
+          Spacer(modifier = Modifier.width(6.dp))
+          Text(
+            text = "Nasıl Oynanır",
+            color = SoftCream,
+            style = MaterialTheme.typography.labelLarge
+          )
+        }
+      }
     }
   }
 }

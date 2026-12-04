@@ -57,6 +57,7 @@ data class GameUiState(
   val players: List<PlayerSnapshot> = emptyList(),
   val aiConfig: AiConfig = AiConfig(),
   val aiTestState: AiTestState = AiTestState.Idle,
+  val showCoverScreen: Boolean = true,
   val showSettingsSheet: Boolean = false,
   val showHelpDialog: Boolean = false
 )
@@ -224,6 +225,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
   fun restartGame() {
     _uiState.update { it.copy(isGameOver = false, winnerName = null, toastMessage = null) }
     _commands.tryEmit(WebCommand.EvalJs("window.TimsahGame.startGame();"))
+  }
+
+  fun setCoverVisible(visible: Boolean) {
+    _uiState.update { it.copy(showCoverScreen = visible) }
   }
 
   fun setSettingsVisible(visible: Boolean) {
